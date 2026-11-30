@@ -193,19 +193,19 @@ const ProcessManagementPage = (props: Props) => {
               field: 'reqE2e.curve',
               headerName: "Curve",
               width: 120,
-              renderCell: (params) => params.row.reqE2e?.curve || '',
+              valueGetter: (_value, row) => row.reqE2e?.curve,
             },
             {
               field: 'reqE2e.cipher',
               headerName: "Cipher",
               width: 120,
-              renderCell: (params) => params.row.reqE2e?.cipher || '',
+              valueGetter: (_value, row) => row.reqE2e?.cipher,
             },
             {
               field: 'reqE2e.padding',
               headerName: "Padding",
               width: 120,
-              renderCell: (params) => params.row.reqE2e?.padding || '',
+              valueGetter: (_value, row) => row.reqE2e?.padding,
             },
           ]}
           selectedRow={selectedRow}
