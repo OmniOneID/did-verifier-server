@@ -1457,4 +1457,4 @@ Verifier 등록이 완료되면 `Log Management`에서 API 호출 기록을 조�
 | **UPDATE** | 입력한 정책 저장 | 값이 바뀌었을 때만 활성화되며, 확인 창을 거쳐 저장합니다. |
 | **RESET** | 입력 내용 되돌리기 | 마지막으로 저장한 값으로 되돌립니다. |
 
-[Open DID Installation Guide]: https://github.com/OmniOneID/did-release/blob/main/release-V2.0.0.0/OpenDID_Installation_Guide-V2.0.0.0_ko.md
+[Open DID Installation Guide]: https://github.com/OmniOneID/did-release/blob/main/release-V3.0.0.0/OpenDID_Installation_Guide-V3.0.0.0_ko.md

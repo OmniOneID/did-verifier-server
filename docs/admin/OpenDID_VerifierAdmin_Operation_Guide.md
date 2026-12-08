@@ -1446,4 +1446,4 @@ Use `Admin Management > Password Policy Settings` to view and update password ru
 | **UPDATE** | Save the entered policy | Enabled only when values have changed, and saves after a confirmation dialog. |
 | **RESET** | Revert input | Reverts to the last saved values. |
 
-[Open DID Installation Guide]: https://github.com/OmniOneID/did-release/blob/main/release-V2.0.0.0/OpenDID_Installation_Guide-V2.0.0.0_ko.md
+[Open DID Installation Guide]: https://github.com/OmniOneID/did-release/blob/main/release-V3.0.0.0/OpenDID_Installation_Guide-V3.0.0.0.md
