@@ -22,6 +22,7 @@ import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import lombok.RequiredArgsConstructor;
 import org.omnione.did.base.db.constant.PolicyType;
+import org.omnione.did.base.db.constant.ProtocolType;
 import org.omnione.did.base.db.domain.Policy;
 import org.omnione.did.base.db.domain.QPolicy;
 import org.springframework.data.domain.Page;
@@ -61,6 +62,32 @@ public class PolicyRepositoryAdminImpl implements PolicyRepositoryAdmin {
         return new PageImpl<>(results, pageable, total);
     }
 
+    @Override
+    public Page<Policy> searchPolicyList(String searchKey, String searchValue, PolicyType policyType, ProtocolType protocolType, Pageable pageable) {
+        QPolicy qPolicy = QPolicy.policy;
+
+        BooleanExpression predicate = buildPredicate(searchKey, searchValue, policyType);
+        if (protocolType != null) {
+            predicate = predicate.and(qPolicy.protocolType.eq(protocolType));
+        }
+
+        long total = queryFactory
+                .select(qPolicy.count())
+                .from(qPolicy)
+                .where(predicate)
+                .fetchOne();
+
+        List<Policy> results = queryFactory
+                .selectFrom(qPolicy)
+                .where(predicate)
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
+                .orderBy(getOrderSpecifier(pageable, qPolicy))
+                .fetch();
+
+        return new PageImpl<>(results, pageable, total);
+    }
+
     private BooleanExpression buildPredicate(String searchKey, String searchValue, PolicyType policyType) {
         QPolicy qPolicy = QPolicy.policy;
         BooleanExpression predicate = Expressions.asBoolean(true).isTrue();
@@ -71,7 +98,7 @@ public class PolicyRepositoryAdminImpl implements PolicyRepositoryAdmin {
 
         if (searchKey != null && searchValue != null && !searchValue.isEmpty()) {
             switch (searchKey) {
-                case "policyTtitle":
+                case "policyTitle":
                     predicate = predicate.and(qPolicy.policyTitle.eq(searchValue));
                     break;
                 default:

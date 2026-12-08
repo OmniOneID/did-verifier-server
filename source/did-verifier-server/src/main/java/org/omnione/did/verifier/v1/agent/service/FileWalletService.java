@@ -23,7 +23,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.omnione.did.base.exception.ErrorCode;
 import org.omnione.did.base.exception.OpenDidException;
 import org.omnione.did.base.property.WalletProperty;
-import org.omnione.did.base.util.BaseWalletUtil;
+import org.omnione.did.common.exception.CommonSdkException;
+import org.omnione.did.common.util.wallet.BaseWalletUtil;
 import org.omnione.did.wallet.exception.WalletException;
 import org.omnione.did.wallet.key.WalletManagerInterface;
 import org.springframework.stereotype.Service;
@@ -44,7 +45,11 @@ public class FileWalletService {
 
     public FileWalletService(WalletProperty walletProperty) {
         this.walletProperty = walletProperty;
-        this.walletManager = BaseWalletUtil.getFileWalletManager();
+        try {
+            this.walletManager = BaseWalletUtil.getFileWalletManager();
+        } catch (CommonSdkException e) {
+            throw new OpenDidException(ErrorCode.FAILED_TO_GET_FILE_WALLET_MANAGER);
+        }
     }
 
     /**
@@ -97,13 +102,56 @@ public class FileWalletService {
             throw new OpenDidException(ErrorCode.WALLET_SIGNATURE_GENERATION_FAILED);
         }
     }
-    public WalletManagerInterface initializeWalletWithKeys() {
-        WalletManagerInterface walletManager = BaseWalletUtil.initializeWalletWithKeys(
-                walletProperty.getFilePath(),
-                walletProperty.getPassword(),
-                "auth", "assert", "keyagree", "invoke"
-        );
 
-        return walletManager;
+    /**
+     * Generates a compact signature from an already hashed value (no rehashing).
+     * Used when the signing input is already SHA-256 hashed, e.g. for JWS (the hash passed by the SDK CompactSigner).
+     * generateCompactSignature is for plain text and hashes internally, which would double-hash the input.
+     *
+     * @param keyId Key ID.
+     * @param hash Already hashed signing input.
+     * @return Generated signature.
+     * @throws OpenDidException if signature generation fails.
+     */
+    public byte[] generateCompactSignatureFromHash(String keyId, byte[] hash) {
+        try {
+            if (!walletManager.isConnect()) {
+                log.info("Wallet manager disConnect. Connecting to wallet...");
+                connectToWallet();
+            }
+
+            byte[] signature = walletManager.generateCompactSignatureFromHash(keyId, hash);
+            log.info("Compact signature generated from hash for keyId: {}", keyId);
+            return signature;
+        } catch (OpenDidException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new OpenDidException(ErrorCode.WALLET_SIGNATURE_GENERATION_FAILED);
+        }
+    }
+    public WalletManagerInterface initializeWalletWithKeys() {
+        try {
+            return BaseWalletUtil.initializeWalletWithKeys(
+                    walletProperty.getFilePath(),
+                    walletProperty.getPassword(),
+                    "auth", "assert", "keyagree", "invoke"
+            );
+        } catch (CommonSdkException e) {
+            // Keep the error codes the wallet initialization returned before the Common SDK switch
+            org.omnione.did.common.exception.ErrorCode code = e.getErrorCode();
+            if (code == org.omnione.did.common.exception.ErrorCode.WALLET_ALREADY_EXISTS) {
+                throw new OpenDidException(ErrorCode.WALLET_ALREADY_EXISTS);
+            }
+            if (code == org.omnione.did.common.exception.ErrorCode.KEY_ALREADY_EXISTS) {
+                throw new OpenDidException(ErrorCode.KEY_ALREADY_EXISTS);
+            }
+            if (code == org.omnione.did.common.exception.ErrorCode.WALLET_LOAD_FAILED) {
+                throw new OpenDidException(ErrorCode.WALLET_CONNECTION_FAILED);
+            }
+            if (code == org.omnione.did.common.exception.ErrorCode.KEY_GENERATION_FAILED) {
+                throw new OpenDidException(ErrorCode.KEY_GENERATION_FAILED);
+            }
+            throw new OpenDidException(ErrorCode.WALLET_CREATION_FAILED);
+        }
     }
 }
