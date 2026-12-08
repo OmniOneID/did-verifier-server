@@ -15,7 +15,11 @@
  */
 package org.omnione.did.verifier.v1.admin.controller;
 
+import org.omnione.did.base.annotation.ArticleLog;
+import org.omnione.did.base.constants.ActionType;
+import org.omnione.did.base.constants.ApiType;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.omnione.did.base.constants.UrlConstant;
@@ -33,14 +37,14 @@ import org.springframework.web.bind.annotation.*;
 public class AdminManagementController {
     private final AdminManagementService adminManagementService;
 
+    @ArticleLog(name = "[AdminManagement] Reset Password", apiType = ApiType.ADMIN, targetType = "ADMIN",
+            targetId = "#resetPasswordReqDto.loginId", actionType = ActionType.UPDATE)
     @PostMapping(value = "/admins/reset-password")
-    @ResponseBody
     public AdminDto resetPassword(@Valid @RequestBody ResetPasswordReqDto resetPasswordReqDto) {
         return adminManagementService.resetPassword(resetPasswordReqDto);
     }
 
     @GetMapping(value = "/admins/list")
-    @ResponseBody
     public Page<AdminDto> searchAdmins(String searchKey, String searchValue, Pageable pageable) {
         return adminManagementService.searchAdmins(searchKey, searchValue, pageable);
     }
@@ -50,6 +54,8 @@ public class AdminManagementController {
         return adminManagementService.findById(id);
     }
 
+    @ArticleLog(name = "[AdminManagement] Register Admin", apiType = ApiType.ADMIN, targetType = "ADMIN",
+            targetId = "#registerAdminReqDto.loginId", actionType = ActionType.CREATE)
     @PostMapping(value = "/admins")
     public EmptyResDto registerAdmin(@RequestBody RegisterAdminReqDto registerAdminReqDto) {
         return adminManagementService.registerAdmin(registerAdminReqDto);
@@ -60,15 +66,25 @@ public class AdminManagementController {
         return adminManagementService.verifyAdminIdUnique(loginId);
     }
 
-    @RequestMapping(value = "/admins", method = RequestMethod.DELETE)
-    public EmptyResDto deleteAdmin(@RequestParam Long id) {
-        return adminManagementService.deleteAdmin(id);
+    @ArticleLog(name = "[AdminManagement] Delete Admin", apiType = ApiType.ADMIN, targetType = "ADMIN", actionType = ActionType.DELETE)
+    @DeleteMapping(value = "/admins")
+    public EmptyResDto deleteAdmin(@RequestParam Long id, HttpServletRequest request) {
+        request.setAttribute("targetId", adminManagementService.deleteAdmin(id));
+        return new EmptyResDto();
     }
 
+    @ArticleLog(name = "[AdminManagement] Reset Password By Root", apiType = ApiType.ADMIN, targetType = "ADMIN",
+            targetId = "#resetPasswordByRootReqDto.loginId", actionType = ActionType.UPDATE)
     @PostMapping(value = "/admins/root/reset-password")
-    @ResponseBody
     public EmptyResDto resetPasswordByRoot(@RequestBody ResetPasswordByRootReqDto resetPasswordByRootReqDto) {
         return adminManagementService.resetPasswordByRoot(resetPasswordByRootReqDto);
+    }
+
+    @ArticleLog(name = "[AdminManagement] Change Admin Id And Password", apiType = ApiType.ADMIN, targetType = "ADMIN",
+            targetId = "#changeAdminIdAndPasswordReqDto.oldLoginId", actionType = ActionType.UPDATE)
+    @PostMapping(value = "/admins/change-id-and-password")
+    public AdminDto changeAdminIdAndPassword(@RequestBody ChangeAdminIdAndPasswordReqDto changeAdminIdAndPasswordReqDto) {
+        return adminManagementService.changeAdminIdAndPassword(changeAdminIdAndPasswordReqDto);
     }
 
 }

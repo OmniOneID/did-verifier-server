@@ -8,6 +8,7 @@ body:
     attributes:
       value: |
         Thanks for taking the time to fill out this bug report!
+        
   - type: textarea
     id: what-happened
     attributes:
@@ -37,3 +38,13 @@ body:
       options:
         - label: I agree to follow this project's Code of Conduct
           required: true
+          
+  - type: textarea
+    id: notify
+    attributes:
+      label: Notify
+      description: Leave this as-is so the team gets notified.
+      value: "/cc @OmniOneID/openrnd"
+    validations:
+      required: true        
+        

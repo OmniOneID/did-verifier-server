@@ -15,6 +15,9 @@
  */
 package org.omnione.did.verifier.v1.admin.controller;
 
+import org.omnione.did.base.annotation.ArticleLog;
+import org.omnione.did.base.constants.ActionType;
+import org.omnione.did.base.constants.ApiType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.omnione.did.base.constants.UrlConstant;
@@ -22,9 +25,9 @@ import org.omnione.did.base.constants.UrlConstant;
 import org.omnione.did.verifier.v1.admin.dto.server.VerifyServerUrlReqDto;
 import org.omnione.did.verifier.v1.admin.dto.server.VerifyServerUrlResDto;
 import org.omnione.did.verifier.v1.admin.service.UrlPingChecker;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
@@ -35,7 +38,8 @@ public class ServerCheckController {
 
     private final UrlPingChecker urlPingChecker;
 
-    @RequestMapping(value = "/servers/ping", method = RequestMethod.POST)
+    @ArticleLog(name = "[ServerCheck] Verify Server Url", apiType = ApiType.ADMIN, targetType = "SERVER_CHECK", actionType = ActionType.VERIFY)
+    @PostMapping(value = "/servers/ping")
     public VerifyServerUrlResDto verifyServerUrl(@RequestBody VerifyServerUrlReqDto verifyServerUrlReqDto) {
         return urlPingChecker.isUrlReachable(verifyServerUrlReqDto);
     }
