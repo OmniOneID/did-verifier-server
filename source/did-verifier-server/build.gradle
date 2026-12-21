@@ -8,7 +8,7 @@ plugins {
 
 
 group = 'org.omnione.did'
-version = '2.0.0'
+version = '3.0.0'
 
 java {
     sourceCompatibility = '21'
@@ -46,6 +46,7 @@ repositories {
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     annotationProcessor "org.springframework.boot:spring-boot-configuration-processor"
@@ -76,13 +77,21 @@ dependencies {
 
     //SDK
     implementation 'com.google.code.gson:gson:2.8.9'
-    implementation 'org.bouncycastle:bcpkix-jdk18on:1.78.1'
-    implementation 'org.bouncycastle:bcprov-jdk18on:1.78.1'
-    implementation 'org.bouncycastle:bcutil-jdk18on:1.78.1'
+    implementation 'org.bouncycastle:bcpkix-jdk18on:1.80'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+    implementation 'org.bouncycastle:bcutil-jdk18on:1.80'
+    implementation 'com.nimbusds:nimbus-jose-jwt:9.37.4'
     implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
+
+    //Cache
+    implementation 'org.springframework.boot:spring-boot-starter-cache'
+    implementation 'com.github.ben-manes.caffeine:caffeine:3.1.8'
 
     //Actuator
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.5'
 
     implementation 'org.apache.commons:commons-pool2:2.12.0'
     implementation('org.hyperledger.fabric:fabric-gateway-java:2.2.9')
@@ -109,6 +118,10 @@ dependencyManagement {
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+tasks.named('bootJar') {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
 
@@ -192,4 +205,8 @@ tasks.named('processResources') {
         dependsOn('npm_build', 'copyFrontResources')
     }
 
+}
+// ArticleLog targetId expressions refer to controller argument names.
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-parameters']
 }

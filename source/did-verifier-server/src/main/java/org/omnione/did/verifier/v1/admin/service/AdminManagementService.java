@@ -18,6 +18,7 @@ package org.omnione.did.verifier.v1.admin.service;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.omnione.did.base.db.constant.PasswordResetReason;
 import org.omnione.did.base.db.domain.Admin;
 import org.omnione.did.base.db.repository.AdminRepository;
 import org.omnione.did.base.exception.ErrorCode;
@@ -27,6 +28,9 @@ import org.omnione.did.verifier.v1.common.dto.EmptyResDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.Instant;
 
 @Service
 @RequiredArgsConstructor
@@ -35,11 +39,15 @@ import org.springframework.stereotype.Service;
 public class AdminManagementService {
     private final AdminQueryService adminQueryService;
     private final AdminRepository adminRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public AdminDto resetPassword(ResetPasswordReqDto resetPasswordReqDto) {
         Admin admin = adminQueryService.findByLoginIdAndLoginPassword(resetPasswordReqDto.getLoginId(), resetPasswordReqDto.getOldPassword());
-        admin.setLoginPassword(resetPasswordReqDto.getNewPassword());
+        admin.setLoginPassword(passwordEncoder.encode(resetPasswordReqDto.getNewPassword()));
+        admin.setPasswordAlgo("bcrypt");
         admin.setRequirePasswordReset(false);
+        admin.setLastPasswordChangedAt(Instant.now());
+        admin.setPasswordResetReason(null);
 
         return AdminDto.fromAdmin(adminRepository.save(admin));
     }
@@ -63,10 +71,12 @@ public class AdminManagementService {
         Admin admin = Admin.builder()
                 .loginId(registerAdminReqDto.getLoginId())
                 .role(registerAdminReqDto.getRole())
-                .loginPassword(registerAdminReqDto.getLoginPassword())
+                .loginPassword(passwordEncoder.encode(registerAdminReqDto.getLoginPassword()))
+                .passwordAlgo("bcrypt")
                 .requirePasswordReset(true)
                 .emailVerified(false)
                 .createdBy("SYSTEM")
+                .passwordResetReason(PasswordResetReason.FIRST_LOGIN)
                 .build();
 
         adminRepository.save(admin);
@@ -77,22 +87,42 @@ public class AdminManagementService {
     public VerifyAdminIdUniqueResDto verifyAdminIdUnique(String loginId) {
         long count = adminQueryService.countByLoginId(loginId);
         return VerifyAdminIdUniqueResDto.builder()
-                .isUnique(count == 0)
+                .unique(count == 0)
                 .build();
     }
 
-    public EmptyResDto deleteAdmin(Long id) {
-        adminQueryService.findById(id);
+    public String deleteAdmin(Long id) {
+        Admin admin = adminQueryService.findById(id);
         adminRepository.deleteById(id);
-        return new EmptyResDto();
+        return admin.getLoginId();
     }
 
     public EmptyResDto resetPasswordByRoot(ResetPasswordByRootReqDto resetPasswordByRootReqDto) {
         Admin admin = adminQueryService.findByLoginId(resetPasswordByRootReqDto.getLoginId());
-        admin.setLoginPassword(resetPasswordByRootReqDto.getNewPassword());
+        admin.setLoginPassword(passwordEncoder.encode(resetPasswordByRootReqDto.getNewPassword()));
+        admin.setPasswordAlgo("bcrypt");
         admin.setRequirePasswordReset(true);
+        admin.setPasswordResetReason(PasswordResetReason.ADMIN_FORCED);
 
         adminRepository.save(admin);
         return new EmptyResDto();
+    }
+
+    public AdminDto changeAdminIdAndPassword(ChangeAdminIdAndPasswordReqDto reqDto) {
+        Admin admin = adminQueryService.findByLoginIdAndLoginPassword(reqDto.getOldLoginId(), reqDto.getOldPassword());
+
+        Admin existingAdmin = adminQueryService.findByLoginIdOrNull(reqDto.getNewLoginId());
+        if (existingAdmin != null && !existingAdmin.getId().equals(admin.getId())) {
+            throw new OpenDidException(ErrorCode.ADMIN_ALREADY_EXISTS);
+        }
+
+        admin.setLoginId(reqDto.getNewLoginId());
+        admin.setLoginPassword(passwordEncoder.encode(reqDto.getNewPassword()));
+        admin.setPasswordAlgo("bcrypt");
+        admin.setRequirePasswordReset(false);
+        admin.setLastPasswordChangedAt(Instant.now());
+        admin.setPasswordResetReason(null);
+
+        return AdminDto.fromAdmin(adminRepository.save(admin));
     }
 }
